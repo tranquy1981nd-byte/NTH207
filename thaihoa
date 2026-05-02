@@ -1,0 +1,332 @@
+--[[
+	THÁI HÒA ĐẸP TRAI HUB - PREMIUM MODERN INTEGRATED
+	CHỐT 116 + LOCK CONTROL + AUTO SAFE ZONE + AUTO TRAIN (TOOL SCANNER & X2) + ANTI AFK + GIẢM LAG (FPS BOOST)
+	TÍNH NĂNG UI: Di chuyển mượt, Nút thu gọn (Floating), Phím tắt (Right Control), Hiệu ứng Hover
+]]
+
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local CoreGui = game:GetService("CoreGui")
+local VirtualUser = game:GetService("VirtualUser") 
+local Lighting = game:GetService("Lighting")
+
+local lp = Players.LocalPlayer
+local PlayerScripts = lp:WaitForChild("PlayerScripts")
+
+-- ==========================================
+-- 1. TẠO GIAO DIỆN (UI SETUP)
+-- ==========================================
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "ThaiHoa_Premium"
+ScreenGui.Parent = CoreGui
+ScreenGui.ResetOnSpawn = false
+
+-- NÚT BẬT/TẮT NHỎ (FLOATING BUTTON)
+local OpenBtn = Instance.new("TextButton")
+local OpenCorner = Instance.new("UICorner")
+local OpenStroke = Instance.new("UIStroke")
+
+OpenBtn.Name = "OpenBtn"
+OpenBtn.Parent = ScreenGui
+OpenBtn.Size = UDim2.new(0, 45, 0, 45)
+OpenBtn.Position = UDim2.new(0, 10, 0.5, -25)
+OpenBtn.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+OpenBtn.Text = "TH" 
+OpenBtn.TextColor3 = Color3.fromRGB(0, 255, 150)
+OpenBtn.TextSize = 22
+OpenBtn.Font = Enum.Font.SourceSansBold
+OpenBtn.Draggable = true 
+
+OpenCorner.CornerRadius = UDim.new(1, 0)
+OpenCorner.Parent = OpenBtn
+OpenStroke.Color = Color3.fromRGB(0, 255, 150)
+OpenStroke.Thickness = 2
+OpenStroke.Parent = OpenBtn
+
+-- KHUNG CHÍNH (MAIN FRAME)
+local MainFrame = Instance.new("Frame")
+local UICorner = Instance.new("UICorner")
+local UIStroke = Instance.new("UIStroke")
+local Title = Instance.new("TextLabel")
+
+MainFrame.Name = "MainFrame"
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+MainFrame.Position = UDim2.new(0.5, -110, 0.4, 0)
+MainFrame.Size = UDim2.new(0, 220, 0, 260) -- Đã giảm chiều cao cho vừa vặn
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
+MainFrame.Visible = false 
+
+UICorner.CornerRadius = UDim.new(0, 10); UICorner.Parent = MainFrame
+UIStroke.Color = Color3.fromRGB(0, 255, 150); UIStroke.Thickness = 2; UIStroke.Parent = MainFrame
+
+Title.Name = "Title"; Title.Parent = MainFrame; Title.BackgroundTransparency = 1
+Title.Position = UDim2.new(0, 0, 0, 5); Title.Size = UDim2.new(1, 0, 0, 30)
+Title.Font = Enum.Font.Code; Title.Text = "THÁI HÒA ĐẸP TRAI"; 
+Title.TextColor3 = Color3.fromRGB(0, 255, 150)
+Title.TextSize = 16
+
+-- Hàm tạo Nút bấm đẹp có hiệu ứng
+local function CreateButton(name, pos, color)
+    local btn = Instance.new("TextButton")
+    local btnCorner = Instance.new("UICorner")
+    
+    btn.Name = name
+    btn.Parent = MainFrame
+    btn.Size = UDim2.new(1, -30, 0, 40)
+    btn.Position = pos
+    btn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    btn.Font = Enum.Font.SourceSansSemibold
+    btn.Text = name
+    btn.TextColor3 = color
+    btn.TextSize = 15
+    btn.AutoButtonColor = false
+    
+    btnCorner.CornerRadius = UDim.new(0, 6); btnCorner.Parent = btn
+    
+    btn.MouseEnter:Connect(function()
+        TweenService:Create(btn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(50, 50, 50)}):Play()
+    end)
+    btn.MouseLeave:Connect(function()
+        TweenService:Create(btn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(30, 30, 30)}):Play()
+    end)
+    
+    return btn
+end
+
+-- Tạo các nút (Đã đẩy lên để lấp chỗ trống)
+local AutoKickBtn = CreateButton("Auto Farm: TẮT", UDim2.new(0, 15, 0, 45), Color3.fromRGB(255, 100, 100))
+local AutoTrainBtn = CreateButton("Auto Train: TẮT", UDim2.new(0, 15, 0, 95), Color3.fromRGB(255, 100, 100))
+local ScriptBtn = CreateButton("Load Godmode", UDim2.new(0, 15, 0, 145), Color3.fromRGB(255, 200, 100))
+local AntiLagBtn = CreateButton("Giảm Lag (Boost FPS)", UDim2.new(0, 15, 0, 195), Color3.fromRGB(100, 255, 100))
+
+-- ==========================================
+-- 2. LOGIC UI (KÉO THẢ & BẬT/TẮT)
+-- ==========================================
+local function ToggleUI()
+    if MainFrame.Visible then
+        MainFrame:TweenSize(UDim2.new(0, 0, 0, 0), "Out", "Quad", 0.2, true)
+        task.wait(0.2)
+        MainFrame.Visible = false
+    else
+        MainFrame.Visible = true
+        MainFrame.Size = UDim2.new(0, 0, 0, 0)
+        MainFrame:TweenSize(UDim2.new(0, 220, 0, 260), "Out", "Back", 0.3, true) -- Cập nhật chiều cao
+    end
+end
+
+OpenBtn.MouseButton1Click:Connect(ToggleUI)
+
+UserInputService.InputBegan:Connect(function(input, processed)
+    if not processed and input.KeyCode == Enum.KeyCode.RightControl then
+        ToggleUI()
+    end
+end)
+
+local dragging, dragInput, dragStart, startPos
+MainFrame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true; dragStart = input.Position; startPos = MainFrame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+MainFrame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement then dragInput = input end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- ==========================================
+-- 3. LOGIC HACK (AUTO FARM, TRAIN, GIẢM LAG...)
+-- ==========================================
+local Controls = require(PlayerScripts:WaitForChild("PlayerModule")):GetControls()
+local function LockControls(state)
+    if state == true then Controls:Disable() else Controls:Enable() end
+end
+
+local function findActualSafeZone()
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if obj:IsA("BasePart") and (string.find(string.upper(obj.Name), "SAFE") or string.find(string.upper(obj.Name), "ZONE")) then
+            return obj.Position + Vector3.new(0, 3, 0)
+        end
+    end
+    return lp.Character and lp.Character:FindFirstChild("HumanoidRootPart") and lp.Character.HumanoidRootPart.Position
+end
+
+local _G_AutoKick = false
+local FINAL_SPEED = 116
+local targetSafeZonePos = nil
+
+local function smoothMoveFinal(targetPos)
+    local char = lp.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+    LockControls(true) 
+    while _G_AutoKick and (targetPos - hrp.Position).Magnitude > 5 do
+        local direction = (targetPos - hrp.Position).Unit
+        hrp.CFrame = hrp.CFrame + direction * (FINAL_SPEED / 60)
+        RunService.Heartbeat:Wait()
+    end
+    LockControls(false)
+end
+
+AutoKickBtn.MouseButton1Click:Connect(function()
+    _G_AutoKick = not _G_AutoKick
+    if _G_AutoKick then
+        AutoKickBtn.Text = "Auto Farm: BẬT"
+        AutoKickBtn.TextColor3 = Color3.fromRGB(0, 255, 150)
+        targetSafeZonePos = findActualSafeZone()
+        local hrp = lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+        if hrp and targetSafeZonePos then hrp.CFrame = CFrame.new(targetSafeZonePos) end
+
+        task.spawn(function()
+            while _G_AutoKick do
+                pcall(function()
+                    local E = ReplicatedStorage.Shared.Packages.Network:FindFirstChild("rev_KickEvent")
+                    if E then E:FireServer(1) end
+                    local item = nil
+                    for _, o in ipairs(workspace:GetDescendants()) do
+                        if o:IsA("BasePart") and (string.find(string.lower(o.Name), "brainrot") or string.find(string.lower(o.Name), "drop")) then
+                            item = o; break end end
+                    if item then smoothMoveFinal(item.Position); task.wait(0.05) end
+                    smoothMoveFinal(targetSafeZonePos)
+                end)
+                task.wait(0.1)
+            end
+        end)
+    else
+        AutoKickBtn.Text = "Auto Farm: TẮT"
+        AutoKickBtn.TextColor3 = Color3.fromRGB(255, 100, 100)
+        LockControls(false)
+    end
+end)
+
+local _G_AutoTrain = false
+local function findBestTrainingTool()
+    local backpack = lp:FindFirstChild("Backpack")
+    if not backpack then return nil end
+    local keywords = {"weight", "dumbbell", "barbell", "strength", "kick", "tạ"}
+    for _, tool in ipairs(backpack:GetChildren()) do
+        if tool:IsA("Tool") then
+            local nL = string.lower(tool.Name)
+            for _, k in ipairs(keywords) do if string.find(nL, k) then return tool end end
+        end
+    end
+    return backpack:FindFirstChildOfClass("Tool")
+end
+
+local function obliterateX2Buttons()
+    local function scan(folder)
+        if not folder then return end
+        for _, ui in ipairs(folder:GetDescendants()) do
+            if ui:IsA("GuiButton") and ui.Visible then
+                local data = string.lower(ui.Name)
+                if ui:IsA("TextButton") then data = data .. string.lower(ui.Text) end
+                for _, c in ipairs(ui:GetChildren()) do if c:IsA("TextLabel") then data = data .. string.lower(c.Text) end end
+                
+                if string.find(data, "x2") or string.find(data, "click") then
+                    if firesignal then 
+                        pcall(function() firesignal(ui.Activated) firesignal(ui.MouseButton1Click) end) 
+                    end
+                end
+            end
+        end
+    end
+    scan(lp:FindFirstChild("PlayerGui"))
+end
+
+AutoTrainBtn.MouseButton1Click:Connect(function()
+    _G_AutoTrain = not _G_AutoTrain
+    if _G_AutoTrain then
+        AutoTrainBtn.Text = "Auto Train: BẬT"
+        AutoTrainBtn.TextColor3 = Color3.fromRGB(0, 255, 150)
+        task.spawn(function()
+            while _G_AutoTrain do
+                local char = lp.Character
+                local hum = char and char:FindFirstChildOfClass("Humanoid")
+                if char and hum then
+                    local tool = char:FindFirstChildOfClass("Tool")
+                    if not tool then
+                        local best = findBestTrainingTool()
+                        if best then hum:EquipTool(best) end
+                    end
+                    if char:FindFirstChildOfClass("Tool") then char:FindFirstChildOfClass("Tool"):Activate() end
+                    obliterateX2Buttons()
+                    for _, r in ipairs(ReplicatedStorage:GetDescendants()) do
+                        if r:IsA("RemoteEvent") and (string.find(r.Name:lower(), "train") or string.find(r.Name:lower(), "click")) then
+                            r:FireServer()
+                        end
+                    end
+                end
+                task.wait(0.01)
+            end
+        end)
+    else
+        AutoTrainBtn.Text = "Auto Train: TẮT"
+        AutoTrainBtn.TextColor3 = Color3.fromRGB(255, 100, 100)
+        if lp.Character and lp.Character:FindFirstChildOfClass("Humanoid") then
+            lp.Character.Humanoid:UnequipTools()
+        end
+    end
+end)
+
+ScriptBtn.MouseButton1Click:Connect(function()
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/mascaracathub/Test-Script/refs/heads/main/godmodev1.lua.txt"))()
+end)
+
+-- LOGIC GIẢM LAG (MỚI THÊM)
+AntiLagBtn.MouseButton1Click:Connect(function()
+    AntiLagBtn.Text = "Đang giảm lag..."
+    task.wait(0.1)
+    
+    Lighting.GlobalShadows = false
+    Lighting.FogEnd = 9e9
+    Lighting.ShadowSoftness = 0
+    if Lighting:FindFirstChildOfClass("Atmosphere") then
+        Lighting:FindFirstChildOfClass("Atmosphere"):Destroy()
+    end
+    
+    local Terrain = workspace:FindFirstChildOfClass("Terrain")
+    if Terrain then
+        Terrain.WaterWaveSize = 0
+        Terrain.WaterWaveSpeed = 0
+        Terrain.WaterReflectance = 0
+        Terrain.WaterTransparency = 0
+    end
+    
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("BasePart") and not obj:IsA("MeshPart") then
+            obj.Material = Enum.Material.Plastic
+            obj.Reflectance = 0
+        elseif obj:IsA("Decal") or obj:IsA("Texture") then
+            obj.Transparency = 1
+        elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") then
+            obj.Lifetime = NumberRange.new(0)
+        end
+    end
+    
+    AntiLagBtn.Text = "Đã Giảm Lag ✓"
+    AntiLagBtn.TextColor3 = Color3.fromRGB(0, 255, 150)
+    print("🚀 Tối ưu hóa FPS thành công!")
+end)
+
+-- ==========================================
+-- 4. ANTI AFK (CHỐNG KICK SAU 20 PHÚT)
+-- ==========================================
+lp.Idled:Connect(function()
+    VirtualUser:CaptureController()
+    VirtualUser:ClickButton2(Vector2.new())
+    print("💤 Đã tự động chống AFK cho Thái Hòa Đẹp Trai!")
+end)
+
+print("🚀 Thái Hòa Đẹp Trai Hub loaded successfully! Có kèm Anti-AFK treo thoải mái nha. Click 'TH' hoặc nhấn 'Right Ctrl' để mở/đóng.")
